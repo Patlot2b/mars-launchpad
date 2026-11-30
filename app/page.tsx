@@ -62,12 +62,12 @@ export default function Home() {
   async function switchNetwork() {
     if (!window.ethereum) return;
     try {
-      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1655e" }] });
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x164ce" }] });
       if (account) await refresh(account);
     } catch (e: any) {
       if (e?.code === 4902) {
         await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
-          chainId: "0x1655e", chainName: "GIWA Sepolia",
+          chainId: "0x164ce", chainName: "GIWA Sepolia",
           nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
           rpcUrls: ["https://sepolia-rpc.giwa.io"],
           blockExplorerUrls: ["https://sepolia-explorer.giwa.io"]
