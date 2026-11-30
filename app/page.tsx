@@ -1,19 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPublicClient, custom, formatUnits, http, parseAbi } from "viem";
+import { createPublicClient, formatEther, http } from "viem";
 import { giwaSepolia } from "../lib/chain";
 
 declare global {
   interface Window { ethereum?: any }
 }
 
-const TAMM = "0x10B3Cc2fc981277Ada576891CF649D0ABA768B06" as const;
-const erc20 = parseAbi([
-  "function balanceOf(address owner) view returns (uint256)",
-  "function decimals() view returns (uint8)",
-  "function symbol() view returns (string)",
-]);
+const client = createPublicClient({ chain: giwaSepolia, transport: http() });
 
 export default function Home() {
   const [account, setAccount] = useState<`0x${string}` | null>(null);
@@ -26,26 +21,22 @@ export default function Home() {
   const [tokenDescription, setTokenDescription] = useState("");
 
   async function refresh(address: `0x${string}`) {
-    if (!window.ethereum) return;
-    const client = createPublicClient({ chain: giwaSepolia, transport: http() });
     try {
-      const [raw, decimals, symbol, chainId] = await Promise.all([
-        client.readContract({ address: TAMM, abi: erc20, functionName: "balanceOf", args: [address] }),
-        client.readContract({ address: TAMM, abi: erc20, functionName: "decimals" }),
-        client.readContract({ address: TAMM, abi: erc20, functionName: "symbol" }),
-        window.ethereum.request({ method: "eth_chainId" }),
+      const [raw, chainId] = await Promise.all([
+        client.getBalance({ address }),
+        window.ethereum?.request({ method: "eth_chainId" }),
       ]);
-      setBalance(`${Number(formatUnits(raw, decimals)).toLocaleString(undefined, { maximumFractionDigits: 4 })} ${symbol}`);
+      setBalance(`${Number(formatEther(raw)).toLocaleString(undefined, { maximumFractionDigits: 5 })} ETH`);
       setNetwork(Number(chainId) === 91342 ? "GIWA Sepolia" : "Wrong network");
     } catch {
-      setBalance("Unable to read TAMM");
-      setNotice("Could not read the TAMM token on this network. Check the wallet network and RPC.");
+      setBalance("Unable to read ETH");
+      setNotice("Could not read the ETH balance. Check the wallet network and GIWA Sepolia RPC.");
     }
   }
 
   async function connect() {
     if (!window.ethereum) {
-      setNotice("Install or open a browser wallet such as MetaMask.");
+      setNotice("Open this page in a browser with a wallet such as MetaMask.");
       return;
     }
     setBusy(true);
@@ -66,14 +57,25 @@ export default function Home() {
       if (account) await refresh(account);
     } catch (e: any) {
       if (e?.code === 4902) {
-        await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
-          chainId: "0x164ce", chainName: "GIWA Sepolia",
-          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-          rpcUrls: ["https://sepolia-rpc.giwa.io"],
-          blockExplorerUrls: ["https://sepolia-explorer.giwa.io"]
-        }] });
+        try {
+          await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+            chainId: "0x164ce", chainName: "GIWA Sepolia",
+            nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+            rpcUrls: ["https://sepolia-rpc.giwa.io"],
+            blockExplorerUrls: ["https://sepolia-explorer.giwa.io"]
+          }] });
+          if (account) await refresh(account);
+        } catch (addError: any) { setNotice(addError?.message || "Could not add GIWA Sepolia."); }
       } else setNotice(e?.message || "Could not switch network.");
     }
+  }
+
+  async function copyAddress() {
+    if (!account) return;
+    try {
+      await navigator.clipboard.writeText(account);
+      setNotice("Wallet address copied.");
+    } catch { setNotice("Could not copy the wallet address in this browser."); }
   }
 
   useEffect(() => {
@@ -92,27 +94,28 @@ export default function Home() {
   }, [account]);
 
   const shortened = account ? `${account.slice(0, 6)}...${account.slice(-4)}` : "Connect wallet";
+  const correctNetwork = network === "GIWA Sepolia";
 
   return (
     <main className="shell">
       <nav className="nav">
         <a className="brand" href="#"><span className="brand-mark">M</span><span>MARS<span className="brand-light">LAUNCHPAD</span></span></a>
-        <div className="nav-right"><span className="network-pill"><i />{network}</span><button className="wallet-btn" onClick={connect} disabled={busy}>{busy ? "Connecting..." : shortened}</button></div>
+        <div className="nav-right"><span className="network-pill"><i />{network}</span><button className="wallet-btn" onClick={account ? copyAddress : connect} disabled={busy}>{busy ? "Connecting..." : shortened}</button></div>
       </nav>
 
       <section className="hero">
         <div className="eyebrow"><span className="eyebrow-line" /> AMMORA POWERED · GIWA SEPOLIA</div>
         <h1>Ideas become<br/><em>tokens.</em></h1>
-        <p className="hero-copy">A launchpad for the next wave of community tokens. Create, discover and trade on GIWA Sepolia.</p>
+        <p className="hero-copy">A launchpad for the next wave of community tokens. Create, discover and explore on GIWA Sepolia. ETH is the user-facing payment currency.</p>
         <div className="hero-actions"><button className="primary-btn" onClick={() => document.getElementById("create")?.scrollIntoView({ behavior: "smooth" })}>Create a token <span>↗</span></button><a className="text-link" href="#explore">Explore launches <span>↓</span></a></div>
         <div className="hero-orbit"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit-core">M</div><span className="orbit-tag">BUILD ON GIWA</span></div>
       </section>
 
       <section className="stats">
-        <div><span className="stat-label">NETWORK</span><strong>GIWA <small>SEPOLIA</small></strong></div>
+        <div><span className="stat-label">NETWORK</span><strong>GIWA <small>SEPOLIA · 91342</small></strong></div>
         <div><span className="stat-label">LAUNCH ENGINE</span><strong>AMMORA <small>SDK 0.3.9</small></strong></div>
-        <div><span className="stat-label">QUOTE ASSET</span><strong>TAMM <small>ERC-20</small></strong></div>
-        <div><span className="stat-label">YOUR TAMM BALANCE</span><strong className="balance">{balance}</strong></div>
+        <div><span className="stat-label">PAYMENT CURRENCY</span><strong>ETH <small>NATIVE WALLET</small></strong></div>
+        <div><span className="stat-label">YOUR ETH BALANCE</span><strong className="balance">{balance}</strong></div>
       </section>
 
       <section className="content-grid" id="create">
@@ -122,20 +125,29 @@ export default function Home() {
           <label>Token name<input value={tokenName} onChange={e => setTokenName(e.target.value)} placeholder="e.g. Mars Community" maxLength={32}/></label>
           <label>Token symbol<input value={tokenSymbol} onChange={e => setTokenSymbol(e.target.value.toUpperCase())} placeholder="e.g. MARS" maxLength={10}/></label>
           <label>Short description<textarea value={tokenDescription} onChange={e => setTokenDescription(e.target.value)} placeholder="What is your token about?" rows={3} maxLength={180}/></label>
-          <div className="quote-row"><div><span className="stat-label">BUY / SELL CURRENCY</span><strong>TAMM</strong><small>{TAMM.slice(0, 8)}...{TAMM.slice(-6)}</small></div><span className="quote-chip">ERC-20 QUOTE</span></div>
+          <div className="quote-row"><div><span className="stat-label">USER PAYMENT CURRENCY</span><strong>ETH</strong><small>Native GIWA Sepolia ETH</small></div><span className="quote-chip">AUTO-WETH</span></div>
           <button className="primary-btn full" disabled>Launch token <span>↗</span></button>
-          <p className="pending-note">Launch is temporarily locked while TAMM quote-token compatibility is verified against the active Ammora Factory policy. No transaction will be sent yet.</p>
+          <p className="pending-note">ETH is the wallet-facing currency. Where the verified Ammora Config requires WETH, the app will wrap the exact payment amount after your confirmation. Launch remains disabled until the active Factory, Config, quote asset and router are verified. No transaction is sent by this preview.</p>
+          <div className="wallet-tools">
+            <button className="secondary-btn" onClick={account ? () => refresh(account) : connect}>{account ? "Refresh ETH balance" : "Connect wallet"}</button>
+            {account && <a className="secondary-link" href={`https://sepolia-explorer.giwa.io/address/${account}`} target="_blank" rel="noreferrer">View wallet ↗</a>}
+          </div>
         </div>
       </section>
 
       <section className="explore" id="explore">
         <div className="section-heading"><div><div className="eyebrow">02 / DISCOVER</div><h2>Fresh from<br/><em>the launchpad.</em></h2></div><span className="section-index">ON-CHAIN FEED</span></div>
-        <div className="empty-state"><div className="empty-symbol">✳</div><h3>First launch is yours to make.</h3><p>New tokens will appear here after the factory integration is enabled and launches are confirmed on-chain.</p></div>
+        <div className="empty-state"><div className="empty-symbol">✳</div><h3>Token explorer is being prepared.</h3><p>Verified launches, token addresses, launch progress and graduation status will appear here once the official Factory event source is confirmed.</p></div>
+      </section>
+
+      <section className="feature-strip">
+        <div><span className="stat-label">COMING FEATURES</span><h3>More visibility.<br/><em>Safer launches.</em></h3></div>
+        <ul><li>On-chain token explorer</li><li>Launch progress and graduation tracker</li><li>Transaction status and receipt links</li><li>Creator launch history</li></ul>
       </section>
 
       <footer><a className="brand" href="#"><span className="brand-mark">M</span><span>MARS<span className="brand-light">LAUNCHPAD</span></span></a><span>BUILT FOR GIWA SEPOLIA</span><a href="https://sepolia-explorer.giwa.io" target="_blank" rel="noreferrer">GIWA EXPLORER ↗</a></footer>
       {notice && <div className="notice" role="status"><span>{notice}</span><button onClick={() => setNotice("")}>×</button></div>}
-      {account && network === "Wrong network" && <div className="network-warning"><span>Switch wallet to GIWA Sepolia to continue.</span><button onClick={switchNetwork}>Switch network</button></div>}
+      {account && !correctNetwork && <div className="network-warning"><span>Switch wallet to GIWA Sepolia to continue.</span><button onClick={switchNetwork}>Switch network</button></div>}
     </main>
   );
 }
