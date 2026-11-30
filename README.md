@@ -8,32 +8,38 @@ A Next.js launchpad interface for **GIWA Sepolia** using the public Ammora SDK.
 - RPC: https://sepolia-rpc.giwa.io
 - Explorer: https://sepolia-explorer.giwa.io
 
-## Quote token
-- Token: TAMM
-- Address: `0x10B3Cc2fc981277Ada576891CF649D0ABA768B06`
-- Explorer: https://sepolia-explorer.giwa.io/token/0x10B3Cc2fc981277Ada576891CF649D0ABA768B06
-
-ETH is used only for network gas. The intended buy/sell quote asset is TAMM.
+## Payment experience
+- User-facing currency: native ETH on GIWA Sepolia.
+- Settlement asset: WETH only when the verified Ammora Factory/Config requires it.
+- Intended flow: user connects a wallet, reviews the amount, confirms an explicit wrap transaction if needed, then confirms the separate launch/payment transaction.
+- Native ETH is also required for network gas.
+- The app must never request a seed phrase or private key.
 
 ## Important integration gate
 
-The UI currently connects a wallet, switches to GIWA Sepolia, and reads the connected wallet's TAMM balance. Token creation and trading are intentionally disabled until the active Ammora LaunchFactory/Config policy is verified to admit this exact TAMM contract as a quote asset.
+The interface reads the connected wallet's native ETH balance and identifies the intended ETH-to-WETH payment experience. This UI update does **not** activate token creation, wrapping, buying, or selling.
 
-Ammora documentation explicitly distinguishes supported quote assets from arbitrary ERC-20s. Creating a Config does not automatically grant admission to every quote token. Do not enable buy/sell by simply replacing ETH with a token address.
+Before enabling transactions, verify the exact active GIWA Sepolia deployment and generation:
+1. Confirm the LaunchFactory address and that the Factory is enabled.
+2. Read the selected Config on-chain and verify its quote token, fees, recipients, vesting, and LP settings.
+3. Confirm whether that generation supports native ETH execution or requires the exact WETH quote asset.
+4. Obtain the official WETH address from the verified Ammora deployment catalog; never infer it from a familiar address.
+5. Integrate the SDK's connected-wallet planner, preview/simulation, explicit user confirmations, receipt checks, and failure handling.
+6. Keep enough native ETH for gas; do not wrap the user's entire ETH balance.
+7. Never silently change a Config, Factory, quote asset, or deployment generation.
 
-Also do not use the affected graduation setup documented by Ammora for chain 91342 / Registry `0x6d043014972b87406C4757a5f2d655A24e0b0aF9` / Config 6 / hash `0x6048908774397e0691bb0e19f72dabb790eb0d892d6081d3622b39e7f738e667`.
+Do not use the affected graduation setup documented by Ammora for chain 91342 / Registry `0x6d043014972b87406C4757a5f2d655A24e0b0aF9` / Config 6 / hash `0x6048908774397e0691bb0e19f72dabb790eb0d892d6081d3622b39e7f738e667`.
+
+## Current UI features
+- Wallet connect and account-change handling.
+- GIWA Sepolia network detection and switch/add-network prompt.
+- Native ETH balance and manual refresh.
+- Copy wallet address and open its explorer page.
+- Token creation form UI (transaction remains disabled pending deployment verification).
+- Planned token explorer, launch progress, graduation tracker, transaction receipts, and creator history.
 
 ## Run locally
 ```bash
 npm install
 npm run dev
 ```
-
-Use a browser wallet on GIWA Sepolia. Never enter a seed phrase or private key into this app.
-
-## Next integration steps
-1. Verify TAMM metadata (symbol/decimals) and transfer behavior on-chain.
-2. Inspect the current GIWA Ammora deployment catalog, LaunchFactory, quote-token policy and SDK runtime pins.
-3. Confirm the exact Config/curve supports TAMM as its quote token.
-4. Integrate Ammora's connected-wallet planners/clients, ERC-20 allowance flow, fresh quote + simulation, and receipt reconciliation.
-5. Enable creation and trading only after those checks pass.
