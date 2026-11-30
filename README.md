@@ -11,7 +11,7 @@ A Next.js launchpad interface for **GIWA Sepolia** using the public Ammora SDK.
 ## Payment experience
 - User-facing currency: native ETH on GIWA Sepolia.
 - Settlement asset: WETH only when the verified Ammora Factory/Config requires it.
-- Intended flow: user connects a wallet, reviews the amount, confirms an explicit wrap transaction if needed, then confirms the separate launch/payment transaction.
+- Planned flow: user connects a wallet, reviews the exact required amount, confirms an explicit wrap transaction if needed, then confirms the separate launch/payment transaction. This flow is not implemented yet.
 - Native ETH is also required for network gas.
 - The app must never request a seed phrase or private key.
 
