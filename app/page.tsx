@@ -127,7 +127,7 @@ export default function Home() {
           <label>Short description<textarea value={tokenDescription} onChange={e => setTokenDescription(e.target.value)} placeholder="What is your token about?" rows={3} maxLength={180}/></label>
           <div className="quote-row"><div><span className="stat-label">USER PAYMENT CURRENCY</span><strong>ETH</strong><small>Native GIWA Sepolia ETH</small></div><span className="quote-chip">AUTO-WETH</span></div>
           <button className="primary-btn full" disabled>Launch token <span>↗</span></button>
-          <p className="pending-note">ETH is the wallet-facing currency. Where the verified Ammora Config requires WETH, the app will wrap the exact payment amount after your confirmation. Launch remains disabled until the active Factory, Config, quote asset and router are verified. No transaction is sent by this preview.</p>
+          <p className="pending-note">ETH is the wallet-facing currency. The planned flow is to preview and wrap only the required amount to WETH when the verified Config requires it, after a separate wallet confirmation. Auto-wrap is not implemented yet. Launch remains disabled until the active Factory, Config, quote asset and router are verified. No transaction is sent by this preview.</p>
           <div className="wallet-tools">
             <button className="secondary-btn" onClick={account ? () => refresh(account) : connect}>{account ? "Refresh ETH balance" : "Connect wallet"}</button>
             {account && <a className="secondary-link" href={`https://sepolia-explorer.giwa.io/address/${account}`} target="_blank" rel="noreferrer">View wallet ↗</a>}
